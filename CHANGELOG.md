@@ -5,13 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-30
 
 ### Added
 - `Optional` groups for trailing arguments that can be left out, such as `Optional("--version", IntegerType(name="version"))`. Their values reach the command function as keyword arguments. Groups are matched in the order they are defined, and none can be skipped.
 
 ### Fixed
 - `IntegerType()` without `min` or `max` accepted any text. It now rejects anything that is not an integer.
+
+### Migration notes
+- Commands that relied on `IntegerType()` letting text through now raise `InvalidArgumentError`. Use `StringType()` for free text.
 
 ## [0.10.0] - 2026-04-25
 
