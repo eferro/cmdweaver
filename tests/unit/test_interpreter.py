@@ -5,6 +5,7 @@ from hamcrest import contains_string, has_items, has_length, is_, is_not, none
 from cmdweaver import basic_types, exceptions
 from cmdweaver import interpreter as interpreter_module
 from cmdweaver.command import Command
+from cmdweaver.optional import Optional
 
 
 class TestInterpreter:
@@ -434,3 +435,113 @@ class TestInterpreterParseMode:
     def test_raises_exception_when_no_match(self, interpreter):
         with pytest.raises(exceptions.NoMatchingCommandFoundError):
             interpreter.eval("unknown command")
+
+
+class TestInterpreterOptionalGroups:
+    @pytest.fixture
+    def cmds_implementation(self):
+        return Spy()
+
+    @pytest.fixture
+    def interpreter(self, cmds_implementation):
+        interp = interpreter_module.Interpreter()
+        interp.add_command(
+            Command(
+                ["deploy", basic_types.StringType(name="env"),
+                 Optional("--version", basic_types.IntegerType(name="version"))],
+                cmds_implementation.deploy,
+                cmd_id="deploy_id",
+            )
+        )
+        return interp
+
+    def test_passes_optional_dynamic_slot_as_kwarg_when_group_is_present(
+        self, interpreter, cmds_implementation
+    ):
+        interpreter.eval("deploy prod --version 5")
+
+        assert_that(
+            cmds_implementation.deploy,
+            called().with_args(
+                "prod",
+                version="5",
+                tokens=["deploy", "prod", "--version", "5"],
+                interpreter=interpreter,
+                cmd_id="deploy_id",
+            ),
+        )
+
+    def test_does_not_pass_kwarg_when_optional_group_is_absent(
+        self, interpreter, cmds_implementation
+    ):
+        interpreter.eval("deploy prod")
+
+        assert_that(
+            cmds_implementation.deploy,
+            called().with_args(
+                "prod",
+                tokens=["deploy", "prod"],
+                interpreter=interpreter,
+                cmd_id="deploy_id",
+            ),
+        )
+
+    def test_supports_two_trailing_optional_groups(self, cmds_implementation):
+        interp = interpreter_module.Interpreter()
+        interp.add_command(
+            Command(
+                ["deploy", basic_types.StringType(name="env"),
+                 Optional("--version", basic_types.IntegerType(name="version")),
+                 Optional("--tag", basic_types.StringType(name="tag"))],
+                cmds_implementation.deploy,
+                cmd_id="deploy_id",
+            )
+        )
+
+        interp.eval("deploy prod --version 5 --tag rc1")
+
+        assert_that(
+            cmds_implementation.deploy,
+            called().with_args(
+                "prod",
+                version="5",
+                tag="rc1",
+                tokens=["deploy", "prod", "--version", "5", "--tag", "rc1"],
+                interpreter=interp,
+                cmd_id="deploy_id",
+            ),
+        )
+
+    def test_reports_the_invalid_value_of_an_optional_group(self, interpreter):
+        with pytest.raises(exceptions.InvalidArgumentError) as raised:
+            interpreter.eval("deploy prod --version latest")
+
+        (error,) = raised.value.argument_errors
+        assert_that(error.index, is_(3))
+        assert_that(error.name, is_("version"))
+        assert_that(error.value, is_("latest"))
+
+    def test_does_not_match_when_the_optional_group_is_incomplete(self, interpreter):
+        with pytest.raises(exceptions.NoMatchingCommandFoundError):
+            interpreter.eval("deploy prod --version")
+
+    def test_does_not_match_when_the_optional_keyword_is_unknown(self, interpreter):
+        with pytest.raises(exceptions.NoMatchingCommandFoundError):
+            interpreter.eval("deploy prod --unknown 5")
+
+    def test_optional_groups_cannot_be_skipped_or_reordered(self, cmds_implementation):
+        interp = interpreter_module.Interpreter()
+        interp.add_command(
+            Command(
+                [
+                    "deploy",
+                    Optional("--version", basic_types.IntegerType(name="version")),
+                    Optional("--tag", basic_types.StringType(name="tag")),
+                ],
+                cmds_implementation.deploy,
+            )
+        )
+
+        for line in ["deploy --tag rc1", "deploy --tag rc1 --version 5"]:
+            with pytest.raises(exceptions.NoMatchingCommandFoundError):
+                interp.eval(line)

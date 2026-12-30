@@ -5,6 +5,7 @@ from hamcrest import assert_that, has_items, has_length
 from cmdweaver import basic_types
 from cmdweaver import interpreter as interpreter_module
 from cmdweaver.command import Command
+from cmdweaver.optional import Optional
 from tests.conftest import CompleteCompletionsType, PartialCompletionsType, PlainCompletionsType
 
 
@@ -89,4 +90,18 @@ class TestAutocomplete:
             interpreter.add_command(Command(["cmd", basic_types.StringType()], implementation.show_net_conf))
 
             assert_that(interpreter.complete("cmd "), has_length(0))
+
+    class TestWhenAutocompletingOptionalGroup:
+        def test_offers_keyword_of_next_optional_group_when_mandatory_part_is_complete(
+            self, interpreter, implementation
+        ):
+            interpreter.add_command(
+                Command(
+                    ["deploy", basic_types.StringType(name="env"),
+                     Optional("--version", basic_types.IntegerType(name="version"))],
+                    implementation.deploy,
+                )
+            )
+
+            assert_that(interpreter.complete("deploy prod "), has_items("--version "))
 

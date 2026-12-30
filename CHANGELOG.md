@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `Optional` groups for trailing arguments that can be left out, such as `Optional("--version", IntegerType(name="version"))`. Their values reach the command function as keyword arguments. Groups are matched in the order they are defined, and none can be skipped.
+
 ### Fixed
 - `IntegerType()` without `min` or `max` accepted any text. It now rejects anything that is not an integer.
 

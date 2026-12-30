@@ -102,12 +102,13 @@ class Interpreter:
 
     def _execute_command(self, command: Command, tokens: list[str]) -> Any:
         arguments = command.matching_parameters(tokens)
+        kwargs = command.matching_kwargs(tokens)
         try:
             cmd_id = command.cmd_id
             if cmd_id is None:
-                return command.execute(*arguments, tokens=tokens, interpreter=self)
+                return command.execute(*arguments, tokens=tokens, interpreter=self, **kwargs)
             else:
-                return command.execute(*arguments, tokens=tokens, interpreter=self, cmd_id=cmd_id)
+                return command.execute(*arguments, tokens=tokens, interpreter=self, cmd_id=cmd_id, **kwargs)
         except KeyboardInterrupt:
             return None
 

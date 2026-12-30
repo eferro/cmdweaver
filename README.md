@@ -86,6 +86,38 @@ Command(
 | `RegexType(pattern)` | String matching regex | Pattern match |
 | `OrType(type1, type2, ...)` | Any of the given types | Union type |
 
+## Optional Arguments
+
+Wrap the trailing part of a command in `Optional` when it can be left out:
+
+```python
+from cmdweaver.optional import Optional
+
+def deploy(env, version=None, tag=None, **kwargs):
+    ...
+
+Command(
+    [
+        "deploy",
+        basic_types.StringType(name="env"),
+        Optional("--version", basic_types.IntegerType(name="version")),
+        Optional("--tag", basic_types.StringType(name="tag")),
+    ],
+    deploy,
+)
+```
+
+| Input | Call |
+|-------|------|
+| `deploy prod` | `deploy("prod", ...)` |
+| `deploy prod --version 5` | `deploy("prod", version="5", ...)` |
+| `deploy prod --version 5 --tag rc1` | `deploy("prod", version="5", tag="rc1", ...)` |
+
+- Optional values arrive as keyword arguments, under the `name` of their type, and as strings. When a group is left out its argument is not passed, so give it a default.
+- Every typed slot inside an `Optional` needs a `name`, and nothing mandatory can follow an `Optional`. Otherwise `Command` raises `ValueError`.
+- Groups are matched in the order they are defined, and none can be skipped: `deploy prod --tag rc1` raises `NoMatchingCommandFoundError`, because `--version` comes first.
+- An invalid value, such as `deploy prod --version latest`, raises `InvalidArgumentError`.
+
 ## Autocompletion
 
 Get completions for partial input:
