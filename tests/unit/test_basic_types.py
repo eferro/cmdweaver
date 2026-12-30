@@ -215,6 +215,19 @@ class TestBasicTypes:
         def test_does_not_match_strings(self, integer_type, context):
             assert_that(integer_type.match("whatever", context), is_(False))
 
+        class TestWhenNoLimitsDefined:
+            def test_matches_any_integer(self, context):
+                integer_type = basic_types.IntegerType()
+
+                assert_that(integer_type.match("42", context), is_(True))
+                assert_that(integer_type.match("-5", context), is_(True))
+
+            def test_does_not_match_strings(self, context):
+                integer_type = basic_types.IntegerType()
+
+                assert_that(integer_type.match("whatever", context), is_(False))
+                assert_that(integer_type.partial_match("whatever", context), is_(False))
+
         class TestWhenMinLimitDefined:
             def test_matches_numbers_greater_than_limit(self, integer_type, context):
                 assert_that(integer_type.match("5", context), is_(False))

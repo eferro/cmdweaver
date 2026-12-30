@@ -109,11 +109,12 @@ class IntegerType(BaseType):
 
     def match(self, word: str, context: Context, partial_line: list[str] | None = None) -> bool:
         try:
-            if self.min is not None and int(word) <= self.min:
-                return False
-            return not (self.max is not None and int(word) >= self.max)
+            value = int(word)
         except ValueError:
             return False
+        if self.min is not None and value <= self.min:
+            return False
+        return self.max is None or value < self.max
 
     def partial_match(self, word: str, context: Context, partial_line: list[str] | None = None) -> bool:
         return self.match(word, context, partial_line)
